@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pre-2021 Building vs. Post-2021 Rents</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        margin: 28px 0 12px;
+      }
+
+      .summary-card {
+        border: 2px solid var(--ink);
+        padding: 22px;
+        background: #ffffff;
+        display: grid;
+        gap: 18px;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+      }
+
+      body.is-ready .summary-card {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .summary-card__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 12px;
+      }
+
+      .summary-card__title {
+        font-family: "Source Serif 4", serif;
+        font-size: 1.25rem;
+        margin: 0;
+      }
+
+      .summary-card__subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .summary-card__metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .summary-card__charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .summary-card__charts .chart__svg {
+        height: 110px;
+      }
+
+      .summary-divider {
+        margin: 36px 0 0;
+        border: none;
+        border-top: 2px solid var(--ink);
+      }
+
+      @media (max-width: 780px) {
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .summary-card__charts {
+          grid-template-columns: 1fr;
+        }
+
+        .summary-card__metrics {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand__mark"></span>
+            Metro Build & Rent
+          </div>
+          <nav class="nav">
+            <a href="#summary">Summary</a>
+            <a href="#above">High builders</a>
+            <a href="#below">Low builders</a>
+            <a href="#method">Methodology</a>
+          </nav>
+        </div>
+
+        <div class="hero">
+          <div class="hero__copy">
+            <p class="eyebrow">US Housing Observatory</p>
+            <h1>Did Pre-2021 Building Tame Post-2021 Rents?</h1>
+            <p class="dek">
+              Metros are grouped by whether their average housebuilding rate in
+              2019&ndash;2021 exceeded the national metro average for that period.
+              The pooled rent series then shows how inflation-adjusted rents
+              evolved from 2021 onward in each group.
+            </p>
+            <p class="note">Coverage: metros with population above 100,000.</p>
+          </div>
+          <div class="hero__stats">
+            <div class="stat">
+              <div class="stat__label">Avg build rate 2019&ndash;2021</div>
+              <div class="stat__value" id="periodAvg">--</div>
+              <div class="stat__hint" id="rateUnit">permits / 1k residents</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">High-building metros</div>
+              <div class="stat__value" id="aboveCount">--</div>
+              <div class="stat__hint" id="cityCount">of -- metros</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">Rent indexed to</div>
+              <div class="stat__value">2021</div>
+              <div class="stat__hint">inflation-adjusted</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <!-- Pooled summary section -->
+        <section id="summary">
+          <div class="section-title">
+            <div>
+              <h2>Pooled Summary</h2>
+              <p>Population-weighted averages, grouped by pre-2021 building pace.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-card" id="summaryAbove">
+              <div class="summary-card__header">
+                <div>
+                  <h3 class="summary-card__title">High Builders (2019&ndash;2021)</h3>
+                  <p class="summary-card__subtitle" id="summaryAboveSub"></p>
+                </div>
+                <div class="pill">Above avg</div>
+              </div>
+              <div class="summary-card__metrics">
+                <div>
+                  <div class="metric__label">Avg build rate 19&ndash;21</div>
+                  <div class="metric__value" id="summaryAboveBuild"></div>
+                  <div class="metric__hint">permits / 1k residents</div>
+                </div>
+                <div>
+                  <div class="metric__label">Rent change since 2021</div>
+                  <div class="metric__value rent-change" id="summaryAboveRentPost"></div>
+                  <div class="metric__hint">2021 &rarr; 2024</div>
+                </div>
+                <div>
+                  <div class="metric__label">Full-period rent change</div>
+                  <div class="metric__value rent-change" id="summaryAboveRentFull"></div>
+                  <div class="metric__hint">2018 &rarr; 2024</div>
+                </div>
+              </div>
+              <div class="summary-card__charts">
+                <div class="chart">
+                  <div class="chart__label">Housebuilding rate</div>
+                  <div class="chart__svg build" id="summaryAboveBuildChart"></div>
+                </div>
+                <div class="chart">
+                  <div class="chart__label">Real rent index (2021 = 100)</div>
+                  <div class="chart__svg rent" id="summaryAboveRentChart"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-card" id="summaryBelow">
+              <div class="summary-card__header">
+                <div>
+                  <h3 class="summary-card__title">Low Builders (2019&ndash;2021)</h3>
+                  <p class="summary-card__subtitle" id="summaryBelowSub"></p>
+                </div>
+                <div class="pill">Below avg</div>
+              </div>
+              <div class="summary-card__metrics">
+                <div>
+                  <div class="metric__label">Avg build rate 19&ndash;21</div>
+                  <div class="metric__value" id="summaryBelowBuild"></div>
+                  <div class="metric__hint">permits / 1k residents</div>
+                </div>
+                <div>
+                  <div class="metric__label">Rent change since 2021</div>
+                  <div class="metric__value rent-change" id="summaryBelowRentPost"></div>
+                  <div class="metric__hint">2021 &rarr; 2024</div>
+                </div>
+                <div>
+                  <div class="metric__label">Full-period rent change</div>
+                  <div class="metric__value rent-change" id="summaryBelowRentFull"></div>
+                  <div class="metric__hint">2018 &rarr; 2024</div>
+                </div>
+              </div>
+              <div class="summary-card__charts">
+                <div class="chart">
+                  <div class="chart__label">Housebuilding rate</div>
+                  <div class="chart__svg build" id="summaryBelowBuildChart"></div>
+                </div>
+                <div class="chart">
+                  <div class="chart__label">Real rent index (2021 = 100)</div>
+                  <div class="chart__svg rent" id="summaryBelowRentChart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="summary-divider" />
+
+        <section class="controls">
+          <div class="control">
+            <label for="search">Find a metro</label>
+            <input id="search" type="text" placeholder="Start typing..." />
+          </div>
+          <div class="control">
+            <label for="sort">Sort by</label>
+            <select id="sort">
+              <option value="build_desc">Build rate 19&ndash;21 (high &rarr; low)</option>
+              <option value="rent_post_asc">Rent since 2021 (low &rarr; high)</option>
+              <option value="rent_post_desc">Rent since 2021 (high &rarr; low)</option>
+              <option value="alpha">Metro name (A &rarr; Z)</option>
+            </select>
+          </div>
+        </section>
+
+        <section id="above">
+          <div class="section-title">
+            <div>
+              <h2>High Builders (Above Average 2019&ndash;2021)</h2>
+              <p>Built faster than the national metro average before 2021.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="city-grid" id="aboveGrid"></div>
+        </section>
+
+        <section id="below">
+          <div class="section-title">
+            <div>
+              <h2>Low Builders (Below Average 2019&ndash;2021)</h2>
+              <p>Built slower than the national metro average before 2021.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="city-grid" id="belowGrid"></div>
+        </section>
+
+        <section class="notes" id="method">
+          <h3>Methodology Notes</h3>
+          <ul>
+            <li>Grouping: metros are split by their average housebuilding rate in 2019&ndash;2021 vs. the cross-metro average for that period.</li>
+            <li>Pooled series use population-weighted averages across all metros in each group.</li>
+            <li>Rent index is rebased to 2021 = 100 to highlight post-2021 divergence.</li>
+            <li>Housebuilding rate = annual permits per 1,000 residents.</li>
+            <li>Real rent = Zillow ZORI deflated by CPI-U.</li>
+            <li>Population cutoff = 100,000+ (latest ACS).</li>
+          </ul>
+        </section>
+
+        <section class="notes" id="data">
+          <h3>Data Sources</h3>
+          <ul>
+            <li>U.S. Census Building Permits Survey (metro/CBSA).</li>
+            <li>Zillow Observed Rent Index (metro-level).</li>
+            <li>BLS CPI-U for inflation adjustment.</li>
+            <li>American Community Survey for population.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <template id="cardTemplate">
+      <article class="city-card">
+        <header class="city-card__header">
+          <div>
+            <h3 class="city-card__title"></h3>
+            <p class="city-card__subtitle"></p>
+          </div>
+          <div class="pill"></div>
+        </header>
+
+        <div class="city-card__metrics">
+          <div>
+            <div class="metric__label">Avg build rate 19&ndash;21</div>
+            <div class="metric__value"></div>
+            <div class="metric__hint">permits / 1k residents</div>
+          </div>
+          <div>
+            <div class="metric__label">Rent change since 2021</div>
+            <div class="metric__value rent-change"></div>
+            <div class="metric__hint">2021 &rarr; 2024</div>
+          </div>
+        </div>
+
+        <div class="city-card__charts">
+          <div class="chart">
+            <div class="chart__label">Housebuilding rate</div>
+            <div class="chart__svg build"></div>
+          </div>
+          <div class="chart">
+            <div class="chart__label">Real rent index (2021 = 100)</div>
+            <div class="chart__svg rent"></div>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="app-v3.js"></script>
+  </body>
+</html>
