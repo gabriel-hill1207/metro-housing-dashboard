@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Housebuilding & Rent Tracker (v2)</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        margin: 28px 0 12px;
+      }
+
+      .summary-card {
+        border: 2px solid var(--ink);
+        padding: 22px;
+        background: #ffffff;
+        display: grid;
+        gap: 18px;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+      }
+
+      body.is-ready .summary-card {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .summary-card__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 12px;
+      }
+
+      .summary-card__title {
+        font-family: "Source Serif 4", serif;
+        font-size: 1.25rem;
+        margin: 0;
+      }
+
+      .summary-card__subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .summary-card__metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .summary-card__charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .summary-card__charts .chart__svg {
+        height: 110px;
+      }
+
+      .summary-divider {
+        margin: 36px 0 0;
+        border: none;
+        border-top: 2px solid var(--ink);
+      }
+
+      @media (max-width: 780px) {
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .summary-card__charts {
+          grid-template-columns: 1fr;
+        }
+
+        .summary-card__metrics {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand__mark"></span>
+            Metro Build & Rent
+          </div>
+          <nav class="nav">
+            <a href="#summary">Summary</a>
+            <a href="#above">Dashboard</a>
+            <a href="#method">Methodology</a>
+            <a href="#data">Data</a>
+          </nav>
+        </div>
+
+        <div class="hero">
+          <div class="hero__copy">
+            <p class="eyebrow">US Housing Observatory</p>
+            <h1>Housebuilding Momentum vs. Real Rent Change</h1>
+            <p class="dek">
+              Each metro panel pairs building permits per 1,000 residents with
+              inflation-adjusted ZORI rent change. Metros are grouped by whether
+              they exceed the national average housebuilding rate.
+            </p>
+            <p class="note">Coverage: metros with population above 100,000.</p>
+          </div>
+          <div class="hero__stats">
+            <div class="stat">
+              <div class="stat__label">National average build rate</div>
+              <div class="stat__value" id="nationalAvg">--</div>
+              <div class="stat__hint" id="rateUnit">permits / 1k residents</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">Metros above average</div>
+              <div class="stat__value" id="aboveCount">--</div>
+              <div class="stat__hint" id="cityCount">of -- metros</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">Rent index base year</div>
+              <div class="stat__value" id="baseYear">--</div>
+              <div class="stat__hint">inflation-adjusted</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <!-- Pooled summary section -->
+        <section id="summary">
+          <div class="section-title">
+            <div>
+              <h2>Pooled Summary</h2>
+              <p>Population-weighted averages for above- and below-average metros.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-card" id="summaryAbove">
+              <div class="summary-card__header">
+                <div>
+                  <h3 class="summary-card__title">Above-Average Metros</h3>
+                  <p class="summary-card__subtitle" id="summaryAboveSub"></p>
+                </div>
+                <div class="pill">Above avg</div>
+              </div>
+              <div class="summary-card__metrics">
+                <div>
+                  <div class="metric__label">Weighted build rate</div>
+                  <div class="metric__value" id="summaryAboveBuild"></div>
+                  <div class="metric__hint">permits / 1k residents</div>
+                </div>
+                <div>
+                  <div class="metric__label">Weighted rent change</div>
+                  <div class="metric__value rent-change" id="summaryAboveRent"></div>
+                  <div class="metric__hint">since base year</div>
+                </div>
+              </div>
+              <div class="summary-card__charts">
+                <div class="chart">
+                  <div class="chart__label">Housebuilding rate (pooled)</div>
+                  <div class="chart__svg build" id="summaryAboveBuildChart"></div>
+                </div>
+                <div class="chart">
+                  <div class="chart__label">Real rent index (pooled)</div>
+                  <div class="chart__svg rent" id="summaryAboveRentChart"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-card" id="summaryBelow">
+              <div class="summary-card__header">
+                <div>
+                  <h3 class="summary-card__title">Below-Average Metros</h3>
+                  <p class="summary-card__subtitle" id="summaryBelowSub"></p>
+                </div>
+                <div class="pill">Below avg</div>
+              </div>
+              <div class="summary-card__metrics">
+                <div>
+                  <div class="metric__label">Weighted build rate</div>
+                  <div class="metric__value" id="summaryBelowBuild"></div>
+                  <div class="metric__hint">permits / 1k residents</div>
+                </div>
+                <div>
+                  <div class="metric__label">Weighted rent change</div>
+                  <div class="metric__value rent-change" id="summaryBelowRent"></div>
+                  <div class="metric__hint">since base year</div>
+                </div>
+              </div>
+              <div class="summary-card__charts">
+                <div class="chart">
+                  <div class="chart__label">Housebuilding rate (pooled)</div>
+                  <div class="chart__svg build" id="summaryBelowBuildChart"></div>
+                </div>
+                <div class="chart">
+                  <div class="chart__label">Real rent index (pooled)</div>
+                  <div class="chart__svg rent" id="summaryBelowRentChart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="summary-divider" />
+
+        <section class="controls">
+          <div class="control">
+            <label for="search">Find a metro</label>
+            <input id="search" type="text" placeholder="Start typing..." />
+          </div>
+          <div class="control">
+            <label for="sort">Sort by</label>
+            <select id="sort">
+              <option value="build_desc">Build rate (high &rarr; low)</option>
+              <option value="rent_asc">Rent change (low &rarr; high)</option>
+              <option value="rent_desc">Rent change (high &rarr; low)</option>
+              <option value="alpha">Metro name (A &rarr; Z)</option>
+            </select>
+          </div>
+        </section>
+
+        <section id="above">
+          <div class="section-title">
+            <div>
+              <h2>Above National Average Build Rate</h2>
+              <p>Building faster than the national pace.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="city-grid" id="aboveGrid"></div>
+        </section>
+
+        <section id="below">
+          <div class="section-title">
+            <div>
+              <h2>Below National Average Build Rate</h2>
+              <p>Still building, but below the national average.</p>
+            </div>
+            <span class="section-rule"></span>
+          </div>
+          <div class="city-grid" id="belowGrid"></div>
+        </section>
+
+        <section class="notes" id="method">
+          <h3>Methodology Notes</h3>
+          <ul>
+            <li>Housebuilding rate = annual permits per 1,000 residents.</li>
+            <li>Real rent change = ZORI rent series deflated by CPI-U.</li>
+            <li>Population cutoff = 100,000+ (latest ACS).</li>
+            <li>Pooled summary series use population-weighted averages across all metros in each group.</li>
+          </ul>
+        </section>
+
+        <section class="notes" id="data">
+          <h3>Data Sources</h3>
+          <ul>
+            <li>U.S. Census Building Permits Survey (metro/CBSA).</li>
+            <li>Zillow Observed Rent Index (metro-level).</li>
+            <li>BLS CPI-U for inflation adjustment.</li>
+            <li>American Community Survey for population.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <template id="cardTemplate">
+      <article class="city-card">
+        <header class="city-card__header">
+          <div>
+            <h3 class="city-card__title"></h3>
+            <p class="city-card__subtitle"></p>
+          </div>
+          <div class="pill"></div>
+        </header>
+
+        <div class="city-card__metrics">
+          <div>
+            <div class="metric__label">Build rate</div>
+            <div class="metric__value"></div>
+            <div class="metric__hint">permits / 1k residents</div>
+          </div>
+          <div>
+            <div class="metric__label">Real rent change</div>
+            <div class="metric__value rent-change"></div>
+            <div class="metric__hint">since base year</div>
+          </div>
+        </div>
+
+        <div class="city-card__charts">
+          <div class="chart">
+            <div class="chart__label">Housebuilding rate</div>
+            <div class="chart__svg build"></div>
+          </div>
+          <div class="chart">
+            <div class="chart__label">Real rent index</div>
+            <div class="chart__svg rent"></div>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="app-v2.js"></script>
+  </body>
+</html>
